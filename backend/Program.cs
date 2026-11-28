@@ -1,4 +1,4 @@
-using backend; 
+using backend;
 using backend.Data;
 using backend.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -9,11 +9,18 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// 1. Проверяем наличие ключа JWT при старте (Fail-Fast)
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrEmpty(jwtKey))
+{
+    throw new InvalidOperationException(
+        "Критическая ошибка: JWT:Key не найден. Установите его через 'dotnet user-secrets set \"Jwt:Key\" \"...\"' или через переменные окружения.");
+}
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
-
 
 builder.Services.AddCors(options =>
 {
@@ -53,7 +60,6 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IIncidentService, IncidentService>();
 
-builder.Configuration["Jwt:Key"] = "super_secret_key_1234567890_super_secret!";
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -63,12 +69,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = false,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)) 
         };
     });
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
@@ -79,7 +86,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// ПОДКЛЮЧАЕМ CORS (строго до Authentication)
 app.UseCors("AllowVue");
 
 app.UseAuthentication();

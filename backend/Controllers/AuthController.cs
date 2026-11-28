@@ -53,7 +53,7 @@ public class AuthController : ControllerBase
 
         // Генерируем JWT токен
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes(_config["Jwt:Key"] ?? "super_secret_key_1234567890_super_secret!");
+        var key = Encoding.UTF8.GetBytes(_config["Jwt:Key"]!);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(new[]
