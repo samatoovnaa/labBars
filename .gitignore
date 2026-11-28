@@ -1,3 +1,8 @@
 # .NET build artifacts
 bin/
 obj/
+
+# Локальные настройки (секреты)
+launchSettings.json
+.vscode/
+.idea/

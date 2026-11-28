@@ -14,7 +14,7 @@ var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrEmpty(jwtKey))
 {
     throw new InvalidOperationException(
-        "Критическая ошибка: JWT:Key не найден. Установите его через 'dotnet user-secrets set \"Jwt:Key\" \"...\"' или через переменные окружения.");
+        "Критическая ошибка: JWT:Key не найден. Установите его через менеджер конфигурации .NET или через переменные окружения.");
 }
 
 builder.Services.AddControllers();
