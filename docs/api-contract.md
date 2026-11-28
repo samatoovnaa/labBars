@@ -1,14 +1,14 @@
 # API-контракт
 
-Базовый путь: /api/incidents
+Базовый путь: `/api/incidents`
 
-| Метод и путь                          | Тело                                              | Успех          | Ошибки      |
-|---------------------------------------|---------------------------------------------------|----------------|-------------|
-| GET /api/incidents                    | —                                                 | 200, список    | —           |
-| GET /api/incidents/{id}               | —                                                 | 200, один      | 404         |
-| POST /api/incidents                   | title, categoryId, description, probability        | 201, создано   | 400         |
-| PATCH /api/incidents/{id}/assignee    | assigneeUserId                                    | 200            | 400, 404    |
-| PATCH /api/incidents/{id}/status      | status                                            | 200            | 400, 404    |
+| Метод и путь | Тело | Успех | Ошибки |
+|---|---|---|---|
+| GET /api/incidents | — | 200, список | — |
+| GET /api/incidents/{id} | — | 200, один | 404 |
+| POST /api/incidents | title, categoryId, description, probability | 201, создано | 400 |
+| PATCH /api/incidents/{id}/assignee | assigneeUserId | 200 | 400, 404 |
+| PATCH /api/incidents/{id}/status | status | 200 | 400, 404 |
 
 ## Правила
 
