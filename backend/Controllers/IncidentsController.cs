@@ -29,6 +29,17 @@ public class IncidentsController : ControllerBase
             var result = _service.Create(request);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
+
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "CreateIncident validation failed; categoryId={CategoryId}", request.CategoryId);
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Некорректные входные данные",
+                Detail = ex.Message,
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "CreateIncident failed; categoryId={CategoryId}", request.CategoryId);
@@ -59,9 +70,24 @@ public class IncidentsController : ControllerBase
     [HttpPatch("{id:int}/assignee")]
     public IActionResult Assign(int id, [FromBody] AssignRequest request)
     {
-        var result = _service.Assign(id, request);
-        if (result == null) return NotFound();
-        return Ok(result);
+        
+        try
+        {
+            var result = _service.Assign(id, request);
+            if (result == null) return NotFound();
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Assign validation failed; incidentId={Id}, assigneeUserId={AssigneeUserId}",
+                id, request.AssigneeUserId);
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Некорректные входные данные",
+                Detail = ex.Message,
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
     }
 
     // Любой, но с проверкой владельца внутри

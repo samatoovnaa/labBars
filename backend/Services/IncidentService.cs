@@ -17,6 +17,10 @@ public class IncidentService : IIncidentService
 
     public IncidentResponse Create(CreateIncidentRequest request)
     {
+        
+        if (!_context.Categories.Any(c => c.Id == request.CategoryId))
+            throw new ArgumentException($"Категория {request.CategoryId} не существует");
+
         var incident = new Incident
         {
             Number = $"INC-{DateTime.Now.Ticks.ToString().Substring(10)}",
@@ -36,7 +40,9 @@ public class IncidentService : IIncidentService
 
     public IEnumerable<IncidentResponse> GetAll()
     {
-        return _context.Incidents.Select(MapToResponse).ToList();
+        return _context.Incidents
+        .ToList() 
+        .Select(MapToResponse);
     }
 
     public IncidentResponse? GetById(int id)
@@ -49,6 +55,13 @@ public class IncidentService : IIncidentService
     {
         var incident = _context.Incidents.FirstOrDefault(i => i.Id == id);
         if (incident == null) return null;
+
+        
+        if (request.AssigneeUserId != 0 &&
+            !_context.Employees.Any(e => e.Id == request.AssigneeUserId))
+        {
+            throw new ArgumentException($"Исполнитель {request.AssigneeUserId} не существует");
+        }
 
         incident.AssigneeUserId = request.AssigneeUserId;
         _context.SaveChanges();
