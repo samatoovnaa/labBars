@@ -24,24 +24,6 @@ public class AuthController : ControllerBase
         _config = config;
     }
 
-    // Временный метод, чтобы создать пользователей (потом можно удалить)
-    [HttpPost("register")]
-    public IActionResult Register(LoginRequest request)
-    {
-        var user = new Employee
-        {
-            Name = request.Username,
-            Username = request.Username,
-            Role = request.Username == "dispatcher" ? "Dispatcher" : "Engineer"
-        };
-        // Хешируем пароль!
-        user.PasswordHash = _hasher.HashPassword(user, request.Password);
-        
-        _context.Employees.Add(user);
-        _context.SaveChanges();
-        return Ok("Пользователь создан");
-    }
-
     [HttpPost("login")]
     public IActionResult Login(LoginRequest request)
     {
