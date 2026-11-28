@@ -1,7 +1,7 @@
 # .NET build artifacts
 bin/
 obj/
-
+backend/appsettings.Development.json
 # Локальные настройки (секреты)
 launchSettings.json
 .vscode/

@@ -23,9 +23,12 @@
 ## Запуск проекта (пошагово)
 
 1. Установите PostgreSQL и создайте пустую базу данных `course_incidents`.
+
 ### 2. Настройка бэкенда
 В целях безопасности пароли и ключи **не хранятся в репозитории**. 
-Для локального запуска создайте файл `backend/appsettings.Development.json` (он добавлен в `.gitignore` и не попадет в Git) со следующим содержимым:
+Для локального запуска вы можете использовать файл `appsettings.Development.json` (он добавлен в `.gitignore` и не попадет в Git). 
+
+В папке `backend` есть шаблон `appsettings.Development.json.example`. Скопируйте его в `appsettings.Development.json` и заполните своими данными:
 
 ```json
 {
@@ -36,20 +39,3 @@
     "Key": "ВАШ_ДЛИННЫЙ_СЛУЧАЙНЫЙ_КЛЮЧ_ДЛЯ_ПОДПИСИ"
   }
 }
-3. Запуск приложения
-bash
-# Применяем миграции БД 
-dotnet ef database update
-
-# Запускаем бэкенд (API)
-dotnet run
-bash
-# В новом терминале запускаем фронтенд
-cd frontend
-npm install
-npm run dev
-
-Доступные адреса:
-API: http://localhost:5000
-Swagger: http://localhost:5000/swagger
-Frontend: http://localhost:5173
