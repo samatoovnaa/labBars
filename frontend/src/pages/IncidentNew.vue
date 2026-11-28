@@ -9,20 +9,20 @@ const categoryId = ref(1)
 
 const createIncident = async () => {
   try {
-    // 1. Получаем токен диспетчера
-    const loginRes = await fetch('http://localhost:5000/api/auth/login', {
-      method: 'POST', 
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'dispatcher', password: 'Password!' })
-    })
-    const loginData = await loginRes.json()
+    // 1. Берем токен из хранилища 
+    const token = localStorage.getItem('token')
+    
+    if (!token) {
+      router.push('/login')
+      return
+    }
 
-    // 2. Отправляем данные на сервер
+    // 2. Отправляем данные на сервер с реальным токеном
     const res = await fetch('http://localhost:5000/api/incidents', {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json', 
-        'Authorization': `Bearer ${loginData.token}` 
+        'Authorization': `Bearer ${token}` 
       },
       body: JSON.stringify({ 
         title: title.value, 
@@ -31,11 +31,21 @@ const createIncident = async () => {
       })
     })
     
+  
+    if (res.status === 401) {
+      localStorage.removeItem('token')
+      router.push('/login')
+      return
+    }
+
     if (res.ok) {
       alert('Инцидент успешно создан!')
-      router.push('/') // Возвращаемся к списку
+      router.push('/') 
     } else {
-      alert('Ошибка при создании')
+      
+      const errorData = await res.json().catch(() => null)
+      const errorMsg = errorData?.detail || 'Ошибка при создании'
+      alert(`Ошибка ${res.status}: ${errorMsg}`)
     }
   } catch (err) {
     alert('Сервер не отвечает')
