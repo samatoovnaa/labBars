@@ -10,6 +10,14 @@ public class IncidentService : IIncidentService
 {
     private readonly AppDbContext _context;
 
+    private static readonly Dictionary<string, string[]> AllowedTransitions = new()
+    {
+        ["New"] = new[] { "InProgress", "Closed", "Cancelled" },
+        ["InProgress"] = new[] { "Closed", "Cancelled" },
+        ["Closed"] = Array.Empty<string>(),
+        ["Cancelled"] = Array.Empty<string>()
+    };
+
     public IncidentService(AppDbContext context)
     {
         _context = context;
@@ -17,7 +25,6 @@ public class IncidentService : IIncidentService
 
     public IncidentResponse Create(CreateIncidentRequest request)
     {
-        
         if (!_context.Categories.Any(c => c.Id == request.CategoryId))
             throw new ArgumentException($"Категория {request.CategoryId} не существует");
 
@@ -28,7 +35,7 @@ public class IncidentService : IIncidentService
             Description = request.Description,
             CategoryId = request.CategoryId,
             Status = "New",
-            CreatedByUserId = 1, // Пока оставляем первого юзера для теста
+            CreatedByUserId = 1, 
             AssigneeUserId = null
         };
         
@@ -41,8 +48,8 @@ public class IncidentService : IIncidentService
     public IEnumerable<IncidentResponse> GetAll()
     {
         return _context.Incidents
-        .ToList() 
-        .Select(MapToResponse);
+            .ToList() 
+            .Select(MapToResponse);
     }
 
     public IncidentResponse? GetById(int id)
@@ -56,7 +63,11 @@ public class IncidentService : IIncidentService
         var incident = _context.Incidents.FirstOrDefault(i => i.Id == id);
         if (incident == null) return null;
 
-        
+        if (incident.Status is "Closed" or "Cancelled")
+        {
+            throw new InvalidOperationException("Нельзя назначить исполнителя на закрытый или отменённый инцидент");
+        }
+
         if (request.AssigneeUserId != 0 &&
             !_context.Employees.Any(e => e.Id == request.AssigneeUserId))
         {
@@ -73,18 +84,23 @@ public class IncidentService : IIncidentService
         var incident = _context.Incidents.FirstOrDefault(i => i.Id == id);
         if (incident == null) return null;
 
-        // Проверка прав: Диспетчер может всё, Инженер - только свои
         if (role != "Dispatcher" && incident.AssigneeUserId != userId)
         {
             throw new UnauthorizedAccessException("Вы не можете менять чужой инцидент");
         }
 
-        if (request.Status == "InProgress" && incident.AssigneeUserId == null)
-            throw new InvalidOperationException("Нельзя перевести в работу без исполнителя.");
-
         var allowedStatuses = new[] { "New", "InProgress", "Closed", "Cancelled" };
         if (!allowedStatuses.Contains(request.Status))
             throw new ArgumentException("Недопустимый статус.");
+
+        if (!AllowedTransitions.TryGetValue(incident.Status, out var allowedNextStatuses) || 
+            !allowedNextStatuses.Contains(request.Status))
+        {
+            throw new InvalidOperationException($"Переход {incident.Status} → {request.Status} запрещён");
+        }
+
+        if (request.Status == "InProgress" && incident.AssigneeUserId == null)
+            throw new InvalidOperationException("Нельзя перевести в работу без исполнителя.");
 
         incident.Status = request.Status;
         _context.SaveChanges();
