@@ -1,7 +1,6 @@
 using backend.Data;
 using backend.Dtos;
 using backend.Models;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -16,7 +15,6 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly IConfiguration _config;
-    private readonly PasswordHasher<Employee> _hasher = new();
 
     public AuthController(AppDbContext context, IConfiguration config)
     {
@@ -30,8 +28,9 @@ public class AuthController : ControllerBase
         var user = _context.Employees.FirstOrDefault(u => u.Username == request.Username);
         if (user == null) return Unauthorized("Неверный логин или пароль");
 
-        var result = _hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
-        if (result == PasswordVerificationResult.Failed) return Unauthorized("Неверный логин или пароль");
+        // ИСПОЛЬЗУЕМ BCRYPT ДЛЯ ПРОВЕРКИ (как в seed.sql)
+        if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash)) 
+            return Unauthorized("Неверный логин или пароль");
 
         // Генерируем JWT токен
         var tokenHandler = new JwtSecurityTokenHandler();
@@ -48,6 +47,8 @@ public class AuthController : ControllerBase
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
         };
         var token = tokenHandler.CreateToken(tokenDescriptor);
-        return Ok(new { Token = tokenHandler.WriteToken(token) });
+        
+        // ВОЗВРАЩАЕМ token С МАЛЕНЬКОЙ БУКВЫ, чтобы Vue его увидел
+        return Ok(new { token = tokenHandler.WriteToken(token) });
     }
 }
