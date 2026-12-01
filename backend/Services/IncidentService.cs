@@ -45,11 +45,24 @@ public class IncidentService : IIncidentService
         return MapToResponse(incident);
     }
 
-    public IEnumerable<IncidentResponse> GetAll()
+        public IEnumerable<IncidentResponse> GetAll()
     {
         return _context.Incidents
+            .Include(i => i.Category)  
+            .Include(i => i.Assignee)  
             .ToList() 
-            .Select(MapToResponse);
+            .Select(i => new IncidentResponse
+            {
+                Id = i.Id,
+                Number = i.Number,
+                Title = i.Title,
+                Description = i.Description,
+                Status = i.Status,
+                CategoryId = i.CategoryId,
+                AssigneeUserId = i.AssigneeUserId,
+                CategoryName = i.Category != null ? i.Category.Name : "—",
+                AssigneeName = i.Assignee != null ? i.Assignee.Name : "Не назначен"
+            });
     }
 
     public IncidentResponse? GetById(int id)

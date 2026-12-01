@@ -9,4 +9,6 @@ public class IncidentResponse
     public string Status { get; set; } = string.Empty;
     public int CategoryId { get; set; }
     public int? AssigneeUserId { get; set; }
+    public string? CategoryName { get; set; }
+    public string? AssigneeName { get; set; }
 }
