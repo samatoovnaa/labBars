@@ -4,7 +4,7 @@ namespace backend.Services;
 
 public interface IIncidentService
 {
-    IncidentResponse Create(CreateIncidentRequest request);
+    IncidentResponse Create(CreateIncidentRequest request, int createdByUserId);
     IEnumerable<IncidentResponse> GetAll();
     IncidentResponse? GetById(int id);
     IncidentResponse? Assign(int id, AssignRequest request);

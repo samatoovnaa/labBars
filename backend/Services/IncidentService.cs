@@ -23,19 +23,19 @@ public class IncidentService : IIncidentService
         _context = context;
     }
 
-    public IncidentResponse Create(CreateIncidentRequest request)
+ public IncidentResponse Create(CreateIncidentRequest request, int createdByUserId)
     {
         if (!_context.Categories.Any(c => c.Id == request.CategoryId))
             throw new ArgumentException($"Категория {request.CategoryId} не существует");
 
         var incident = new Incident
         {
-            Number = $"INC-{DateTime.Now.Ticks.ToString().Substring(10)}",
+            Number = $"INC-{Guid.NewGuid().ToString("N")[..8].ToUpper()}",
             Title = request.Title,
             Description = request.Description,
             CategoryId = request.CategoryId,
             Status = "New",
-            CreatedByUserId = 1, 
+            CreatedByUserId = createdByUserId, // Используем переданный ID из токена
             AssigneeUserId = null
         };
         

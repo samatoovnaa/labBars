@@ -19,13 +19,20 @@ public class IncidentsController : ControllerBase
         _logger = logger;
     }
 
-    [Authorize(Roles = "Dispatcher")]
+
+        [Authorize(Roles = "Dispatcher")]
     [HttpPost]
     public IActionResult Create([FromBody] CreateIncidentRequest request)
     {
         try
         {
-            var result = _service.Create(request);
+            // Достаем ID автора из токена (JWT)
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var userId = int.Parse(userIdStr ?? "0");
+
+            // Передаем userId в сервис
+            var result = _service.Create(request, userId);
+            
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
         catch (ArgumentException ex)
