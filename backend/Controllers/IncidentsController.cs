@@ -19,7 +19,6 @@ public class IncidentsController : ControllerBase
         _logger = logger;
     }
 
-    // Только Диспетчер
     [Authorize(Roles = "Dispatcher")]
     [HttpPost]
     public IActionResult Create([FromBody] CreateIncidentRequest request)
@@ -29,7 +28,6 @@ public class IncidentsController : ControllerBase
             var result = _service.Create(request);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
-
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "CreateIncident validation failed; categoryId={CategoryId}", request.CategoryId);
@@ -47,7 +45,6 @@ public class IncidentsController : ControllerBase
         }
     }
 
-    // Любой авторизованный
     [Authorize]
     [HttpGet]
     public IActionResult GetAll()
@@ -55,7 +52,6 @@ public class IncidentsController : ControllerBase
         return Ok(_service.GetAll());
     }
 
-    // Любой авторизованный
     [Authorize]
     [HttpGet("{id:int}")]
     public IActionResult GetById(int id)
@@ -65,12 +61,10 @@ public class IncidentsController : ControllerBase
         return Ok(result);
     }
 
-    // Только Диспетчер
     [Authorize(Roles = "Dispatcher")]
     [HttpPatch("{id:int}/assignee")]
     public IActionResult Assign(int id, [FromBody] AssignRequest request)
     {
-        
         try
         {
             var result = _service.Assign(id, request);
@@ -88,9 +82,14 @@ public class IncidentsController : ControllerBase
                 Status = StatusCodes.Status400BadRequest
             });
         }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Assign forbidden; incidentId={Id}, assigneeUserId={AssigneeUserId}",
+                id, request.AssigneeUserId);
+            return Conflict(new { detail = ex.Message });
+        }
     }
 
-    // Любой, но с проверкой владельца внутри
     [Authorize]
     [HttpPatch("{id:int}/status")]
     public IActionResult ChangeStatus(int id, [FromBody] StatusRequest request)
@@ -107,15 +106,15 @@ public class IncidentsController : ControllerBase
         }
         catch (UnauthorizedAccessException)
         {
-            return Forbid(); // Вернет 403 (нет прав)
+            return Forbid();
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { detail = ex.Message }); // 409
+            return Conflict(new { detail = ex.Message });
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { detail = ex.Message }); // 400
+            return BadRequest(new { detail = ex.Message });
         }
     }
 }

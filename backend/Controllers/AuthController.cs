@@ -21,34 +21,67 @@ public class AuthController : ControllerBase
         _context = context;
         _config = config;
     }
-
-    [HttpPost("login")]
+        [HttpPost("login")]
     public IActionResult Login(LoginRequest request)
     {
-        var user = _context.Employees.FirstOrDefault(u => u.Username == request.Username);
-        if (user == null) return Unauthorized("Неверный логин или пароль");
-
-        // ИСПОЛЬЗУЕМ BCRYPT ДЛЯ ПРОВЕРКИ (как в seed.sql)
-        if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash)) 
-            return Unauthorized("Неверный логин или пароль");
-
-        // Генерируем JWT токен
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes(_config["Jwt:Key"]!);
-        var tokenDescriptor = new SecurityTokenDescriptor
+        try
         {
-            Subject = new ClaimsIdentity(new[]
+            var user = _context.Employees.FirstOrDefault(u => u.Username == request.Username);
+            if (user == null) return Unauthorized("Неверный логин или пароль");
+
+            if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash)) 
+                return Unauthorized("Неверный логин или пароль");
+
+            // Генерируем JWT токен
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.UTF8.GetBytes(_config["Jwt:Key"]!);
+            var tokenDescriptor = new SecurityTokenDescriptor
             {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role)
-            }),
-            Expires = DateTime.UtcNow.AddHours(2),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
-        };
-        var token = tokenHandler.CreateToken(tokenDescriptor);
-        
-        // ВОЗВРАЩАЕМ token С МАЛЕНЬКОЙ БУКВЫ, чтобы Vue его увидел
-        return Ok(new { token = tokenHandler.WriteToken(token) });
+                Subject = new ClaimsIdentity(new[]
+                {
+                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                    new Claim(ClaimTypes.Name, user.Username),
+                    new Claim(ClaimTypes.Role, user.Role)
+                }),
+                Expires = DateTime.UtcNow.AddHours(2),
+                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+            };
+            var token = tokenHandler.CreateToken(tokenDescriptor);
+            
+            return Ok(new { token = tokenHandler.WriteToken(token) });
+        }
+        catch (Exception ex)
+        {
+            // Временно возвращаем ошибку прямо в Swagger
+            return StatusCode(500, $"Настоящая ошибка: {ex.Message}. Внутренняя: {ex.InnerException?.Message}");
+        }
     }
+    // [HttpPost("login")]
+    // public IActionResult Login(LoginRequest request)
+    // {
+    //     var user = _context.Employees.FirstOrDefault(u => u.Username == request.Username);
+    //     if (user == null) return Unauthorized("Неверный логин или пароль");
+
+    //     if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash)) 
+    //         return Unauthorized("Неверный логин или пароль");
+
+    //     // Генерируем JWT токен
+    //     var tokenHandler = new JwtSecurityTokenHandler();
+    //     var key = Encoding.UTF8.GetBytes(_config["Jwt:Key"]!);
+    //     var tokenDescriptor = new SecurityTokenDescriptor
+    //     {
+    //         Subject = new ClaimsIdentity(new[]
+    //         {
+    //             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+    //             new Claim(ClaimTypes.Name, user.Username),
+    //             new Claim(ClaimTypes.Role, user.Role)
+    //         }),
+    //         Expires = DateTime.UtcNow.AddHours(2),
+    //         SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+    //     };
+    //     var token = tokenHandler.CreateToken(tokenDescriptor);
+        
+       
+    //     return Ok(new { token = tokenHandler.WriteToken(token) });
+    // }
 }
