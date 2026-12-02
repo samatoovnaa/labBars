@@ -2,7 +2,6 @@ using backend.Data;
 using backend.Dtos;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
-using System.Linq;
 
 namespace backend.Services;
 
@@ -23,7 +22,7 @@ public class IncidentService : IIncidentService
         _context = context;
     }
 
- public IncidentResponse Create(CreateIncidentRequest request, int createdByUserId)
+    public IncidentResponse Create(CreateIncidentRequest request, int createdByUserId)
     {
         if (!_context.Categories.Any(c => c.Id == request.CategoryId))
             throw new ArgumentException($"Категория {request.CategoryId} не существует");
@@ -35,7 +34,7 @@ public class IncidentService : IIncidentService
             Description = request.Description,
             CategoryId = request.CategoryId,
             Status = "New",
-            CreatedByUserId = createdByUserId, // Используем переданный ID из токена
+            CreatedByUserId = createdByUserId,
             AssigneeUserId = null
         };
         
@@ -45,7 +44,7 @@ public class IncidentService : IIncidentService
         return MapToResponse(incident);
     }
 
-        public IEnumerable<IncidentResponse> GetAll()
+    public IEnumerable<IncidentResponse> GetAll()
     {
         return _context.Incidents
             .Include(i => i.Category)  
@@ -81,10 +80,12 @@ public class IncidentService : IIncidentService
             throw new InvalidOperationException("Нельзя назначить исполнителя на закрытый или отменённый инцидент");
         }
 
-        if (request.AssigneeUserId != 0 &&
-            !_context.Employees.Any(e => e.Id == request.AssigneeUserId))
+        // Ищем сотрудника и сразу проверяем, что он Engineer
+        var assignee = _context.Employees.FirstOrDefault(e => e.Id == request.AssigneeUserId);
+        
+        if (assignee == null || assignee.Role != "Engineer")
         {
-            throw new ArgumentException($"Исполнитель {request.AssigneeUserId} не существует");
+            throw new ArgumentException("Назначить на инцидент можно только сотрудника с ролью Engineer.");
         }
 
         incident.AssigneeUserId = request.AssigneeUserId;
