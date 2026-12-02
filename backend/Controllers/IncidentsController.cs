@@ -19,8 +19,7 @@ public class IncidentsController : ControllerBase
         _logger = logger;
     }
 
-
-        [Authorize(Roles = "Dispatcher")]
+    [Authorize(Roles = "Dispatcher")]
     [HttpPost]
     public IActionResult Create([FromBody] CreateIncidentRequest request)
     {
@@ -38,17 +37,18 @@ public class IncidentsController : ControllerBase
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "CreateIncident validation failed; categoryId={CategoryId}", request.CategoryId);
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Некорректные входные данные",
-                Detail = ex.Message,
-                Status = StatusCodes.Status400BadRequest
-            });
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Некорректные входные данные",
+                detail: "Проверьте правильность заполнения полей.");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "CreateIncident failed; categoryId={CategoryId}", request.CategoryId);
-            return Problem(statusCode: 500, title: "Внутренняя ошибка сервера");
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Внутренняя ошибка сервера",
+                detail: "Произошла внутренняя ошибка. Попробуйте позже.");
         }
     }
 
@@ -82,18 +82,20 @@ public class IncidentsController : ControllerBase
         {
             _logger.LogWarning(ex, "Assign validation failed; incidentId={Id}, assigneeUserId={AssigneeUserId}",
                 id, request.AssigneeUserId);
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Некорректные входные данные",
-                Detail = ex.Message,
-                Status = StatusCodes.Status400BadRequest
-            });
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Некорректные входные данные",
+                detail: "Проверьте правильность заполнения полей.");
         }
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(ex, "Assign forbidden; incidentId={Id}, assigneeUserId={AssigneeUserId}",
                 id, request.AssigneeUserId);
-            return Conflict(new { detail = ex.Message });
+            // Заменили анонимный тип на безопасный Problem
+            return Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Конфликт",
+                detail: "Не удалось назначить исполнителя из-за конфликта данных.");
         }
     }
 
@@ -111,17 +113,27 @@ public class IncidentsController : ControllerBase
             if (result == null) return NotFound();
             return Ok(result);
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException ex)
         {
+            // Добавили логгирование (полезно для аудита безопасности)
+            _logger.LogWarning(ex, "ChangeStatus unauthorized; incidentId={Id}, userId={UserId}", id, User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
             return Forbid();
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { detail = ex.Message });
+            _logger.LogWarning(ex, "ChangeStatus conflict; incidentId={Id}", id);
+            return Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Конфликт",
+                detail: "Невозможно изменить статус из-за текущего состояния инцидента.");
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { detail = ex.Message });
+            _logger.LogWarning(ex, "ChangeStatus validation failed; incidentId={Id}", id);
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Некорректные входные данные",
+                detail: "Некорректный запрос на изменение статуса.");
         }
     }
 }
