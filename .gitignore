@@ -6,3 +6,6 @@ backend/appsettings.Development.json
 launchSettings.json
 .vscode/
 .idea/
+# Секреты — не коммитим
+backend/appsettings.Development.json
+backend/appsettings.*.local.json
