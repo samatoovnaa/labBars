@@ -9,3 +9,7 @@ launchSettings.json
 # Секреты — не коммитим
 backend/appsettings.Development.json
 backend/appsettings.*.local.json
+
+# Бэкапы БД
+*.dump
+*.sql.bak
