@@ -15,17 +15,41 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Явно указываем имена таблиц с большой буквы (как в pgAdmin)
         modelBuilder.Entity<Incident>().ToTable("Incidents");
         modelBuilder.Entity<Employee>().ToTable("Employees");
         modelBuilder.Entity<Category>().ToTable("Categories");
 
-        // Настраиваем связи для инцидентов
         modelBuilder.Entity<Incident>(entity =>
         {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Number)
+                  .HasMaxLength(50)
+                  .IsRequired();
+            entity.Property(e => e.Title)
+                  .HasMaxLength(200)
+                  .IsRequired();
+            entity.Property(e => e.Description)
+                  .HasMaxLength(2000);
+            entity.Property(e => e.Status)
+                  .HasMaxLength(20)
+                  .IsRequired();
+            entity.Property(e => e.CreatedAt)
+                  .HasDefaultValueSql("NOW()")
+                  .IsRequired();
+
+            entity.HasIndex(e => e.Number).IsUnique();
+            entity.HasIndex(e => e.Status);
+
+            
+            entity.ToTable(t => t.HasCheckConstraint(
+                 "CK_Incidents_Status",
+                 "\"Status\" IN ('New','InProgress','Closed','Cancelled')"));
+
             entity.HasOne(e => e.Category)
                   .WithMany()
-                  .HasForeignKey(e => e.CategoryId);
+                  .HasForeignKey(e => e.CategoryId)
+                  .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(e => e.CreatedBy)
                   .WithMany()
@@ -36,6 +60,25 @@ public class AppDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(e => e.AssigneeUserId)
                   .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name)
+                  .HasMaxLength(100)
+                  .IsRequired();
+        });
+
+        modelBuilder.Entity<Employee>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Role)
+                  .HasMaxLength(20)
+                  .IsRequired();
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_Employees_Role",
+                "\"Role\" IN ('Dispatcher','Engineer')"));
         });
     }
 }

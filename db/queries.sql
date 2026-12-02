@@ -1,23 +1,18 @@
--- 1. Фильтр и сортировка (найти все новые инциденты, сначала свежие)
-SELECT number, title, status, created_at 
-FROM incidents 
-WHERE status = 'New' 
-ORDER BY created_at DESC;
+SELECT "Number", "Title", "Status", "CreatedAt" 
+FROM "Incidents" 
+WHERE "Status" = 'New' 
+ORDER BY "CreatedAt" DESC;
 
--- 2. JOIN (вывести название категории вместо её ID)
-SELECT incidents.number, incidents.title, categories.name AS category_name
-FROM incidents
-JOIN categories ON categories.id = incidents.category_id
-WHERE incidents.status = 'InProgress';
+SELECT i."Number", i."Title", c."Name" AS category_name
+FROM "Incidents" i
+JOIN "Categories" c ON c."Id" = i."CategoryId"
+WHERE i."Status" = 'InProgress';
 
--- 3. GROUP BY (посчитать, сколько инцидентов в каждом статусе)
-SELECT status, COUNT(*) AS count
-FROM incidents
-GROUP BY status;
+SELECT "Status", COUNT(*) AS count
+FROM "Incidents"
+GROUP BY "Status";
 
--- 4. Проверка CHECK (попробуем поставить несуществующий статус "Done")
--- ВНИМАНИЕ: Этот запрос ВЫЗОВЕТ ОШИБКУ. Это нормально! 
--- База должна сказать: "violates check constraint".
-UPDATE incidents 
-SET status = 'Done' 
-WHERE id = 1;
+
+UPDATE "Incidents" 
+SET "Status" = 'Done' 
+WHERE "Id" = 1;

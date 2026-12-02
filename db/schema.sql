@@ -1,42 +1,40 @@
--- Удаляем старые таблицы, если они были (чтобы можно было запускать много раз)
-DROP TABLE IF EXISTS incidents CASCADE;
-DROP TABLE IF EXISTS categories CASCADE;
-DROP TABLE IF EXISTS employees CASCADE;
+DROP TABLE IF EXISTS "Incidents" CASCADE;
+DROP TABLE IF EXISTS "Categories" CASCADE;
+DROP TABLE IF EXISTS "Employees" CASCADE;
 
--- 1. Справочник: Категории
-CREATE TABLE categories (
-    id SERIAL PRIMARY KEY,
-    -- Ограничиваем длину названия категории (было TEXT)
-    name varchar(100) NOT NULL
+CREATE TABLE "Categories" (
+    "Id" SERIAL PRIMARY KEY,
+    "Name" varchar(100) NOT NULL
 );
 
--- 2. Справочник: Сотрудники
-CREATE TABLE employees (
-    id SERIAL PRIMARY KEY,
-    -- Ограничиваем длину имени (было TEXT)
-    name varchar(100) NOT NULL,
-    -- Поля для авторизации (ЛР11)
-    username varchar(50) NOT NULL UNIQUE,
-    password_hash varchar(255) NOT NULL,
-    role varchar(20) NOT NULL CHECK (role IN ('Dispatcher', 'Engineer'))
+CREATE TABLE "Employees" (
+    "Id" SERIAL PRIMARY KEY,
+    "Name" varchar(100) NOT NULL,
+    "Username" varchar(50) NOT NULL UNIQUE,
+    "PasswordHash" varchar(255) NOT NULL,
+    "Role" varchar(20) NOT NULL,
+    CONSTRAINT "CK_Employees_Role" CHECK ("Role" IN ('Dispatcher', 'Engineer'))
 );
 
--- 3. Главный объект: Инциденты
-CREATE TABLE incidents (
-    id SERIAL PRIMARY KEY,
-    -- Ограничиваем длины согласно ТЗ (было TEXT)
-    number varchar(20) NOT NULL UNIQUE,
-    title varchar(80) NOT NULL,
-    description varchar(500) NOT NULL,
-    status varchar(12) NOT NULL CHECK (status IN ('New', 'InProgress', 'Closed', 'Cancelled')),
-    category_id INTEGER NOT NULL REFERENCES categories(id),
-    created_by_user_id INTEGER NOT NULL REFERENCES employees(id),
-    assignee_user_id INTEGER REFERENCES employees(id), -- Может быть NULL
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE "Incidents" (
+    "Id" SERIAL PRIMARY KEY,
+    "Number" varchar(50) NOT NULL UNIQUE,
+    "Title" varchar(200) NOT NULL,
+    "Description" varchar(2000) NOT NULL,
+    "Status" varchar(20) NOT NULL,
+    "CategoryId" INTEGER NOT NULL,
+    "CreatedByUserId" INTEGER NOT NULL,
+    "AssigneeUserId" INTEGER,
+    "CreatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    
+    CONSTRAINT "CK_Incidents_Status" CHECK ("Status" IN ('New', 'InProgress', 'Closed', 'Cancelled')),
+    CONSTRAINT "Incidents_CategoryId_fkey" FOREIGN KEY ("CategoryId") REFERENCES "Categories"("Id") ON DELETE RESTRICT,
+    CONSTRAINT "Incidents_CreatedByUserId_fkey" FOREIGN KEY ("CreatedByUserId") REFERENCES "Employees"("Id") ON DELETE RESTRICT,
+    CONSTRAINT "Incidents_AssigneeUserId_fkey" FOREIGN KEY ("AssigneeUserId") REFERENCES "Employees"("Id") ON DELETE SET NULL
 );
 
--- Индексы (как требует методичка)
--- Ускоряет фильтрацию списка по статусу
-CREATE INDEX idx_incidents_status ON incidents(status);
--- Ускоряет соединение (JOIN) с таблицей категорий
-CREATE INDEX idx_incidents_category_id ON incidents(category_id);
+CREATE UNIQUE INDEX "IX_Incidents_Number" ON "Incidents"("Number");
+CREATE INDEX "IX_Incidents_Status" ON "Incidents"("Status");
+CREATE INDEX "IX_Incidents_CategoryId" ON "Incidents"("CategoryId");
+CREATE INDEX "IX_Incidents_CreatedByUserId" ON "Incidents"("CreatedByUserId");
+CREATE INDEX "IX_Incidents_AssigneeUserId" ON "Incidents"("AssigneeUserId");
