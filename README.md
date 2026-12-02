@@ -28,7 +28,7 @@
 В целях безопасности пароли и ключи **не хранятся в репозитории**. 
 Для локального запуска вы можете использовать файл `appsettings.Development.json` (он добавлен в `.gitignore` и не попадет в Git). 
 
-В папке `backend` есть шаблон `appsettings.Development.json.example`. Скопируйте его в `appsettings.Development.json` и заполните своими данными:
+В папке `backend` есть шаблон `appsettings.Example.json`. Скопируйте его в `appsettings.Development.json` и заполните своими данными:
 
 ```json
 {
