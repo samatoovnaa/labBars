@@ -19,8 +19,6 @@
 | title           | string   |      | краткое название                  |
 | description     | string   |      | описание                          |
 | status          | string   |      | New / InProgress / Closed / Cancelled |
-| probability     | string   |      | Low / Medium / High               |
-| consequence     | string   |      | последствие                       |
 | categoryId      | int      | FK   | → Category.id                     |
 | createdByUserId | int      | FK   | → Employee.id                     |
 | assigneeUserId  | int      | FK   | → Employee.id, может быть NULL    |
