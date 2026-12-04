@@ -1,54 +1,51 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { createIncident } from '../api/tickets.js'
+import { fetchApi } from '../api/client.js'
 
 const router = useRouter()
 const title = ref('')
 const description = ref('')
-const categoryId = ref(1)
+const categoryId = ref(null)
+const categories = ref([])
 
-const createIncident = async () => {
+onMounted(async () => {
   try {
-    // 1. Берем токен из хранилища 
     const token = localStorage.getItem('token')
-    
-    if (!token) {
-      router.push('/login')
-      return
+    // Загружаем категории с бэкенда
+    categories.value = await fetchApi('/api/categories', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    if (categories.value.length > 0) {
+      categoryId.value = categories.value[0].id
+    }
+  } catch (err) {
+    console.error("Ошибка загрузки категорий:", err)
+  }
+})
+
+const submitIncident = async () => {
+  try {
+    const token = localStorage.getItem('token')
+    if (!token) return router.push('/login')
+
+    const payload = { 
+      title: title.value, 
+      description: description.value, 
+      categoryId: Number(categoryId.value) 
     }
 
-    // 2. Отправляем данные на сервер с реальным токеном
-    const res = await fetch('http://localhost:5000/api/incidents', {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json', 
-        'Authorization': `Bearer ${token}` 
-      },
-      body: JSON.stringify({ 
-        title: title.value, 
-        description: description.value, 
-        categoryId: Number(categoryId.value) 
-      })
-    })
-    
-  
-    if (res.status === 401) {
+    await createIncident(token, payload)
+    alert('Инцидент успешно создан!')
+    router.push('/') 
+  } catch (err) {
+    if (err.status === 401) {
       localStorage.removeItem('token')
       router.push('/login')
       return
     }
-
-    if (res.ok) {
-      alert('Инцидент успешно создан!')
-      router.push('/') 
-    } else {
-      
-      const errorData = await res.json().catch(() => null)
-      const errorMsg = errorData?.detail || 'Ошибка при создании'
-      alert(`Ошибка ${res.status}: ${errorMsg}`)
-    }
-  } catch (err) {
-    alert('Сервер не отвечает')
+    alert(`Ошибка: ${err.message}`)
   }
 }
 </script>
@@ -56,18 +53,28 @@ const createIncident = async () => {
 <template>
   <div>
     <h2>Создать инцидент</h2>
-    <form @submit.prevent="createIncident">
-      <div>
+    <form @submit.prevent="submitIncident">
+      <div class="form-group">
         <label>Тема:</label>
         <input v-model="title" required placeholder="Например: Сбой сервера" />
       </div>
-      <div>
-        <label>Описание:</label>
-        <textarea v-model="description" required placeholder="Подробности..."></textarea>
+      <div class="form-group">
+        <label>Описание (от 10 до 500 символов):</label>
+        <textarea 
+          v-model="description" 
+          required 
+          minlength="10" 
+          maxlength="500" 
+          placeholder="Подробности..."
+        ></textarea>
       </div>
-      <div>
-        <label>ID категории (число):</label>
-        <input type="number" v-model="categoryId" required />
+      <div class="form-group">
+        <label>Категория:</label>
+        <select v-model="categoryId" required>
+          <option v-for="c in categories" :key="c.id" :value="c.id">
+            {{ c.name }}
+          </option>
+        </select>
       </div>
       <button type="submit">Создать</button>
     </form>
@@ -75,3 +82,18 @@ const createIncident = async () => {
     <router-link to="/">← Вернуться к списку</router-link>
   </div>
 </template>
+
+<style scoped>
+form { max-width: 480px; display: flex; flex-direction: column; gap: 1rem; }
+.form-group { display: flex; flex-direction: column; }
+label { font-weight: 600; margin-bottom: 0.35rem; }
+input, textarea, select {
+  width: 100%; padding: 0.5rem 0.7rem;
+  border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
+}
+button {
+  align-self: flex-start; padding: 0.55rem 1.5rem;
+  background: #007a3d; color: #fff; border: none;
+  border-radius: 4px; cursor: pointer;
+}
+</style>

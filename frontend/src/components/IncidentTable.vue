@@ -1,7 +1,12 @@
 <script setup>
+import { getCurrentUser } from '../utils/auth.js'
+
 defineProps({
   items: { type: Array, required: true },
 })
+
+const emit = defineEmits(['assign', 'changeStatus'])
+const user = getCurrentUser()
 </script>
 
 <template>
@@ -13,8 +18,9 @@ defineProps({
         <th>Тема</th>
         <th>Описание</th>
         <th>Статус</th>
-        <th>ID Категории</th>
-        <th>ID Исполнителя</th>
+        <th>Категория</th>
+        <th>Исполнитель</th>
+        <th>Действия</th>
       </tr>
     </thead>
     <tbody>
@@ -24,8 +30,39 @@ defineProps({
         <td>{{ item.title }}</td>
         <td>{{ item.description }}</td>
         <td>{{ item.status }}</td>
-        <td>{{ item.categoryId }}</td>
-        <td>{{ item.assigneeUserId === null ? 'Не назначен' : item.assigneeUserId }}</td>
+        <td>{{ item.categoryName }}</td>
+        <td>{{ item.assigneeName }}</td>
+        <td>
+          <template v-if="user?.role === 'Dispatcher'">
+            <button 
+              v-if="item.status !== 'Closed' && item.status !== 'Cancelled'" 
+              @click="emit('assign', item.id)"
+            >
+              Назначить
+            </button>
+            <button 
+              v-if="item.status !== 'Closed' && item.status !== 'Cancelled'" 
+              @click="emit('changeStatus', item.id, 'Cancelled')"
+            >
+              Отменить
+            </button>
+          </template>
+
+          <template v-if="user?.role === 'Engineer'">
+             <button 
+              v-if="item.status === 'New' || item.status === 'Open'" 
+              @click="emit('changeStatus', item.id, 'InProgress')"
+            >
+              Взять в работу
+            </button>
+            <button 
+              v-if="item.status === 'InProgress' && item.assigneeUserId == user.userId" 
+              @click="emit('changeStatus', item.id, 'Closed')"
+            >
+              Закрыть
+            </button>
+          </template>
+        </td>
       </tr>
     </tbody>
   </table>
@@ -35,4 +72,5 @@ defineProps({
   table { border-collapse: collapse; background: white; width: 100%; }
   th { background: #007a3d; color: white; }
   th, td { padding: 0.4rem 0.8rem; border: 1px solid #ccc; text-align: left;}
+  button { margin-right: 5px; padding: 4px 8px; cursor: pointer; }
 </style>
