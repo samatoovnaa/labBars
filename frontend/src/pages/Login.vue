@@ -1,33 +1,36 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { fetchApi } from '../api/client.js' // Используем единый клиент
+import { fetchApi } from '../api/client.js'
 
 const router = useRouter()
 const login = ref({ username: '', password: '' })
 const errorMsg = ref('')
 const isLoading = ref(false)
 
+// Сбрасываем ошибку, как только пользователь начал править поля
+watch(login, () => { errorMsg.value = '' }, { deep: true })
+
 const submitLogin = async () => {
   errorMsg.value = ''
   isLoading.value = true
 
   try {
-    // Убираем хардкод, используем fetchApi
     const data = await fetchApi('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ 
-        username: login.value.username, 
-        password: login.value.password 
+      body: JSON.stringify({
+        username: login.value.username,
+        password: login.value.password
       })
     })
 
-    // Сохраняем токен и идем на главную
+    if (!data?.token) {
+      throw new Error('Сервер не вернул токен')
+    }
+
     localStorage.setItem('token', data.token)
     router.push('/')
-    
   } catch (err) {
-    // Если ошибка 401 — неверный логин/пароль, иначе — сервер недоступен
     if (err.status === 401) {
       errorMsg.value = 'Неверный логин или пароль'
     } else {

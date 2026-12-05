@@ -3,8 +3,8 @@ INSERT INTO "Categories" ("Name") VALUES
 ('Сбой оборудования');
 
 INSERT INTO "Employees" ("Name", "Username", "PasswordHash", "Role") VALUES 
-('Диспетчер', 'dispatcher', '$2a$11$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Dispatcher'),
-('Инженер', 'engineer', '$2a$11$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Engineer'),
+('Диспетчер', 'dispatcher', '$2a$11$CfBLX/./0IVTePBHM5WPsOHLM7RThjYuzYSwzWU8dhYSQ909bnL/6', 'Dispatcher'),
+('Инженер', 'engineer', '$2a$11$CfBLX/./0IVTePBHM5WPsOHLM7RThjYuzYSwzWU8dhYSQ909bnL/6', 'Engineer'),
 ('Сидоров Сидор', 'sidorov', '$2a$11$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Engineer');
 
 INSERT INTO "Incidents" ("Number", "Title", "Description", "Status", "CategoryId", "CreatedByUserId", "AssigneeUserId") VALUES

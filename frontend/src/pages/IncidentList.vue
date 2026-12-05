@@ -2,7 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import IncidentTable from '../components/IncidentTable.vue'
-import { getIncidents, assignTicket, changeStatus, getEmployees } from '../api/tickets.js' 
+import { getIncidents, assignTicket, changeStatus, getEmployees } from '../api/tickets.js'
 
 const items = ref([])
 const router = useRouter()
@@ -16,10 +16,17 @@ const filteredItems = computed(() => {
   return items.value.filter(item => item.status === statusFilter.value)
 })
 
+// Разделяем «данных нет вообще» и «после фильтра пусто»
+const isEmpty = computed(() => items.value.length === 0)
+const isFilterEmpty = computed(
+  () => items.value.length > 0 && filteredItems.value.length === 0
+)
+
 const employees = ref([])
 const showModal = ref(false)
 const currentIncidentId = ref(null)
 const selectedEmployeeId = ref('')
+const modalError = ref('')
 
 const loadIncidents = async () => {
   isLoading.value = true
@@ -46,33 +53,46 @@ const loadIncidents = async () => {
 const openAssignModal = async (id) => {
   currentIncidentId.value = id
   selectedEmployeeId.value = ''
-  
+  modalError.value = ''
+
   if (employees.value.length === 0) {
     try {
       const token = localStorage.getItem('token')
       employees.value = await getEmployees(token)
     } catch (err) {
-      alert("Не удалось загрузить список сотрудников")
+      if (err.status === 401) {
+        localStorage.removeItem('token')
+        router.push('/login')
+        return
+      }
+      modalError.value = err.message || 'Не удалось загрузить список сотрудников'
+      showModal.value = true
       return
     }
   }
-  
+
   showModal.value = true
 }
 
 const confirmAssign = async () => {
   if (!selectedEmployeeId.value) {
-    alert('Выберите сотрудника из списка')
+    modalError.value = 'Выберите сотрудника из списка'
     return
   }
 
+  modalError.value = ''
   try {
     const token = localStorage.getItem('token')
     await assignTicket(token, currentIncidentId.value, selectedEmployeeId.value)
     showModal.value = false
     await loadIncidents()
   } catch (err) {
-    alert(`Не удалось назначить: ${err.message}`)
+    if (err.status === 401) {
+      localStorage.removeItem('token')
+      router.push('/login')
+      return
+    }
+    modalError.value = `Не удалось назначить: ${err.message}`
   }
 }
 
@@ -87,7 +107,7 @@ const handleStatusChange = async (id, newStatus) => {
       router.push('/login')
       return
     }
-    alert(`Не удалось сменить статус: ${err.message}`)
+    errorMsg.value = `Не удалось сменить статус: ${err.message}`
   }
 }
 
@@ -99,7 +119,7 @@ onMounted(() => loadIncidents())
     <h2>Список инцидентов</h2>
     <router-link to="/new">➕ Создать новый инцидент</router-link>
     <br><br>
-    
+
     <div style="margin-bottom: 1rem;">
       <label>Фильтр по статусу: </label>
       <select v-model="statusFilter">
@@ -111,27 +131,36 @@ onMounted(() => loadIncidents())
       </select>
     </div>
 
-    <!-- 4 состояния UI -->
+    <!-- 1. loading -->
     <div v-if="isLoading" style="color: blue; font-weight: bold; margin: 1rem 0;">
       ⏳ Загрузка данных...
     </div>
-    
+
+    <!-- 2. error + retry -->
     <div v-else-if="errorMsg" style="color: red; font-weight: bold; margin: 1rem 0;">
-      ❌ {{ errorMsg }} 
+      ❌ {{ errorMsg }}
       <button @click="loadIncidents" style="margin-left: 10px; padding: 4px 8px; cursor: pointer;">
         🔄 Повторить
       </button>
     </div>
-    
-    <div v-else-if="filteredItems.length === 0" style="color: gray; margin: 1rem 0;">
+
+    <!-- 3a. empty: данных нет вообще -->
+    <div v-else-if="isEmpty" style="color: gray; margin: 1rem 0;">
       Список пуст. Создайте первый инцидент!
     </div>
-    
-    <IncidentTable 
+
+    <!-- 3b. пусто после фильтра -->
+    <div v-else-if="isFilterEmpty" style="color: gray; margin: 1rem 0;">
+      По выбранному статусу инцидентов нет.
+      <a href="#" @click.prevent="statusFilter = ''">Сбросить фильтр</a>
+    </div>
+
+    <!-- 4. data -->
+    <IncidentTable
       v-else
-      :items="filteredItems" 
-      @assign="openAssignModal" 
-      @changeStatus="handleStatusChange" 
+      :items="filteredItems"
+      @assign="openAssignModal"
+      @changeStatus="handleStatusChange"
     />
 
     <!-- Модальное окно назначения -->
@@ -139,7 +168,11 @@ onMounted(() => loadIncidents())
       <div class="modal-content">
         <h3>Назначить исполнителя</h3>
         <p>Выберите сотрудника для инцидента #{{ currentIncidentId }}:</p>
-        
+
+        <p v-if="modalError" style="color: red; font-weight: bold;">
+          {{ modalError }}
+        </p>
+
         <select v-model="selectedEmployeeId" class="modal-select">
           <option disabled value="">-- Выберите сотрудника --</option>
           <option v-for="emp in employees" :key="emp.id" :value="emp.id">
