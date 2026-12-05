@@ -14,12 +14,21 @@ export async function fetchApi(endpoint, options = {}) {
     try {
       const errorData = await response.json();
       errorMsg = errorData?.detail || errorData?.title || errorMsg;
-    } catch (e) {}
+    } catch (e) {
+      
+    }
     
     const error = new Error(errorMsg);
     error.status = response.status;
     throw error;
   }
 
-  return response.json();
+  
+  if (response.status === 204) {
+    return null;
+  }
+
+  
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
 }

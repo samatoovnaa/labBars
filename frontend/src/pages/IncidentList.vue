@@ -7,6 +7,9 @@ import { getIncidents, assignTicket, changeStatus, getEmployees } from '../api/t
 const items = ref([])
 const router = useRouter()
 
+const isLoading = ref(false)
+const errorMsg = ref('')
+
 const statusFilter = ref('')
 const filteredItems = computed(() => {
   if (!statusFilter.value) return items.value
@@ -19,6 +22,8 @@ const currentIncidentId = ref(null)
 const selectedEmployeeId = ref('')
 
 const loadIncidents = async () => {
+  isLoading.value = true
+  errorMsg.value = ''
   try {
     const token = localStorage.getItem('token')
     if (!token) {
@@ -32,7 +37,9 @@ const loadIncidents = async () => {
       router.push('/login')
       return
     }
-    console.error("Ошибка при загрузке инцидентов:", err)
+    errorMsg.value = err.message || 'Не удалось загрузить инциденты'
+  } finally {
+    isLoading.value = false
   }
 }
 
@@ -45,7 +52,6 @@ const openAssignModal = async (id) => {
       const token = localStorage.getItem('token')
       employees.value = await getEmployees(token)
     } catch (err) {
-      console.error("Ошибка загрузки сотрудников:", err)
       alert("Не удалось загрузить список сотрудников")
       return
     }
@@ -105,14 +111,16 @@ onMounted(() => loadIncidents())
       </select>
     </div>
 
-    <!-- Оставляем только один вызов таблицы с отфильтрованными данными -->
+    <div v-if="isLoading" style="color: blue;">⏳ Загрузка данных...</div>
+    <div v-else-if="errorMsg" style="color: red; font-weight: bold;">❌ {{ errorMsg }}</div>
+    <div v-else-if="filteredItems.length === 0" style="color: gray;">Список пуст.</div>
     <IncidentTable 
+      v-else
       :items="filteredItems" 
       @assign="openAssignModal" 
       @changeStatus="handleStatusChange" 
     />
 
-    <!-- Модальное окно -->
     <div v-if="showModal" class="modal-overlay">
       <div class="modal-content">
         <h3>Назначить исполнителя</h3>

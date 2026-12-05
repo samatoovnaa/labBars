@@ -9,11 +9,14 @@ const title = ref('')
 const description = ref('')
 const categoryId = ref(null)
 const categories = ref([])
+const isSubmitting = ref(false)
+const errorMsg = ref('')
 
 onMounted(async () => {
   try {
     const token = localStorage.getItem('token')
-    // Загружаем категории с бэкенда
+    if (!token) return router.push('/login')
+    
     categories.value = await fetchApi('/api/categories', {
       headers: { 'Authorization': `Bearer ${token}` }
     })
@@ -21,11 +24,13 @@ onMounted(async () => {
       categoryId.value = categories.value[0].id
     }
   } catch (err) {
-    console.error("Ошибка загрузки категорий:", err)
+    errorMsg.value = "Ошибка загрузки категорий"
   }
 })
 
 const submitIncident = async () => {
+  isSubmitting.value = true
+  errorMsg.value = ''
   try {
     const token = localStorage.getItem('token')
     if (!token) return router.push('/login')
@@ -45,7 +50,9 @@ const submitIncident = async () => {
       router.push('/login')
       return
     }
-    alert(`Ошибка: ${err.message}`)
+    errorMsg.value = err.message
+  } finally {
+    isSubmitting.value = false
   }
 }
 </script>
@@ -53,6 +60,8 @@ const submitIncident = async () => {
 <template>
   <div>
     <h2>Создать инцидент</h2>
+    <div v-if="errorMsg" style="color: red; margin-bottom: 10px;">{{ errorMsg }}</div>
+    
     <form @submit.prevent="submitIncident">
       <div class="form-group">
         <label>Тема:</label>
@@ -76,7 +85,9 @@ const submitIncident = async () => {
           </option>
         </select>
       </div>
-      <button type="submit">Создать</button>
+      <button type="submit" :disabled="isSubmitting">
+        {{ isSubmitting ? 'Создание...' : 'Создать' }}
+      </button>
     </form>
     <br>
     <router-link to="/">← Вернуться к списку</router-link>
@@ -96,4 +107,5 @@ button {
   background: #007a3d; color: #fff; border: none;
   border-radius: 4px; cursor: pointer;
 }
+button:disabled { background: #999; cursor: not-allowed; }
 </style>
