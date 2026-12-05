@@ -67,6 +67,9 @@ namespace backend.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Username")
+                        .IsUnique();
+
                     b.ToTable("Employees", null, t =>
                         {
                             t.HasCheckConstraint("CK_Employees_Role", "\"Role\" IN ('Dispatcher','Engineer')");
@@ -130,7 +133,7 @@ namespace backend.Migrations
 
                     b.ToTable("Incidents", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Incidents_Status", "\"Status\" IN ('New','InProgress','Resolved','Closed')");
+                            t.HasCheckConstraint("CK_Incidents_Status", "\"Status\" IN ('New','InProgress','Closed','Cancelled')");
                         });
                 });
 

@@ -40,7 +40,6 @@ public class AppDbContext : DbContext
 
             entity.HasIndex(e => e.Number).IsUnique();
             entity.HasIndex(e => e.Status);
-
             
             entity.ToTable(t => t.HasCheckConstraint(
                  "CK_Incidents_Status",
@@ -76,6 +75,10 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Role)
                   .HasMaxLength(20)
                   .IsRequired();
+
+            // ДОБАВЛЕНО: Уникальность логина (Username)
+            entity.HasIndex(e => e.Username).IsUnique();
+
             entity.ToTable(t => t.HasCheckConstraint(
                 "CK_Employees_Role",
                 "\"Role\" IN ('Dispatcher','Engineer')"));
