@@ -6,8 +6,10 @@ public class Incident
     public string Number { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
-    public string Status { get; set; } = "New";
     public DateTime CreatedAt { get; set; }
+
+    public int StatusId { get; set; }
+    public Status? Status { get; set; }
 
     public int CategoryId { get; set; }
     public int CreatedByUserId { get; set; }

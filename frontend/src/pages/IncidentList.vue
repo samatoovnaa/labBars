@@ -2,13 +2,14 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import IncidentTable from '../components/IncidentTable.vue'
-import { getIncidents, assignTicket, changeStatus, getEmployees } from '../api/tickets.js'
+import { getIncidents, assignTicket, changeStatus, getEmployees, getStatuses } from '../api/tickets.js'
 
 const items = ref([])
 const router = useRouter()
 
 const isLoading = ref(false)
 const errorMsg = ref('')
+const availableStatuses = ref([])
 
 const statusFilter = ref('')
 const filteredItems = computed(() => {
@@ -16,7 +17,6 @@ const filteredItems = computed(() => {
   return items.value.filter(item => item.status === statusFilter.value)
 })
 
-// Разделяем «данных нет вообще» и «после фильтра пусто»
 const isEmpty = computed(() => items.value.length === 0)
 const isFilterEmpty = computed(
   () => items.value.length > 0 && filteredItems.value.length === 0
@@ -37,14 +37,22 @@ const loadIncidents = async () => {
       router.push('/login')
       return
     }
-    items.value = await getIncidents(token)
+    
+    const [incidentsData, statusesData] = await Promise.all([
+      getIncidents(token),
+      getStatuses()
+    ])
+    
+    items.value = incidentsData
+    availableStatuses.value = statusesData
+    
   } catch (err) {
     if (err.status === 401) {
       localStorage.removeItem('token')
       router.push('/login')
       return
     }
-    errorMsg.value = err.message || 'Не удалось загрузить инциденты'
+    errorMsg.value = err.message || 'Не удалось загрузить данные'
   } finally {
     isLoading.value = false
   }
@@ -124,19 +132,20 @@ onMounted(() => loadIncidents())
       <label>Фильтр по статусу: </label>
       <select v-model="statusFilter">
         <option value="">Все статусы</option>
-        <option value="New">New</option>
-        <option value="InProgress">InProgress</option>
-        <option value="Closed">Closed</option>
-        <option value="Cancelled">Cancelled</option>
+        <option 
+          v-for="status in availableStatuses" 
+          :key="status.id" 
+          :value="status.code"
+        >
+          {{ status.nameRu }}
+        </option>
       </select>
     </div>
 
-    <!-- 1. loading -->
     <div v-if="isLoading" style="color: blue; font-weight: bold; margin: 1rem 0;">
       ⏳ Загрузка данных...
     </div>
 
-    <!-- 2. error + retry -->
     <div v-else-if="errorMsg" style="color: red; font-weight: bold; margin: 1rem 0;">
       ❌ {{ errorMsg }}
       <button @click="loadIncidents" style="margin-left: 10px; padding: 4px 8px; cursor: pointer;">
@@ -144,18 +153,15 @@ onMounted(() => loadIncidents())
       </button>
     </div>
 
-    <!-- 3a. empty: данных нет вообще -->
     <div v-else-if="isEmpty" style="color: gray; margin: 1rem 0;">
       Список пуст. Создайте первый инцидент!
     </div>
 
-    <!-- 3b. пусто после фильтра -->
     <div v-else-if="isFilterEmpty" style="color: gray; margin: 1rem 0;">
       По выбранному статусу инцидентов нет.
       <a href="#" @click.prevent="statusFilter = ''">Сбросить фильтр</a>
     </div>
 
-    <!-- 4. data -->
     <IncidentTable
       v-else
       :items="filteredItems"
@@ -163,7 +169,6 @@ onMounted(() => loadIncidents())
       @changeStatus="handleStatusChange"
     />
 
-    <!-- Модальное окно назначения -->
     <div v-if="showModal" class="modal-overlay">
       <div class="modal-content">
         <h3>Назначить исполнителя</h3>

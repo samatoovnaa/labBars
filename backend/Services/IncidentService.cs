@@ -33,7 +33,7 @@ public class IncidentService : IIncidentService
             Title = request.Title,
             Description = request.Description,
             CategoryId = request.CategoryId,
-            Status = "New",
+            StatusId = 1,
             CreatedByUserId = createdByUserId,
             AssigneeUserId = null
         };
@@ -49,6 +49,7 @@ public class IncidentService : IIncidentService
         return _context.Incidents
             .Include(i => i.Category)  
             .Include(i => i.Assignee)  
+            .Include(i => i.Status)
             .ToList() 
             .Select(i => new IncidentResponse
             {
@@ -56,7 +57,7 @@ public class IncidentService : IIncidentService
                 Number = i.Number,
                 Title = i.Title,
                 Description = i.Description,
-                Status = i.Status,
+                Status = i.Status != null ? i.Status.Code : "Unknown",
                 CategoryId = i.CategoryId,
                 AssigneeUserId = i.AssigneeUserId,
                 CategoryName = i.Category != null ? i.Category.Name : "—",
@@ -66,24 +67,35 @@ public class IncidentService : IIncidentService
 
     public IncidentResponse? GetById(int id)
     {
-        var incident = _context.Incidents.FirstOrDefault(i => i.Id == id);
+        var incident = _context.Incidents
+            .Include(i => i.Status)
+            .Include(i => i.Category)
+            .Include(i => i.Assignee)
+            .FirstOrDefault(i => i.Id == id);
+            
         return incident == null ? null : MapToResponse(incident);
     }
 
     public IncidentResponse? Assign(int id, AssignRequest request)
     {
-        var incident = _context.Incidents.FirstOrDefault(i => i.Id == id);
+        var incident = _context.Incidents
+            .Include(i => i.Status)
+            .Include(i => i.Category)
+            .Include(i => i.Assignee)
+            .FirstOrDefault(i => i.Id == id);
+            
         if (incident == null) return null;
 
-        if (incident.Status is "Closed" or "Cancelled")
+        if (incident.Status != null && (incident.Status.Code == "Closed" || incident.Status.Code == "Cancelled"))
         {
             throw new InvalidOperationException("Нельзя назначить исполнителя на закрытый или отменённый инцидент");
         }
 
-        // Ищем сотрудника и сразу проверяем, что он Engineer
-        var assignee = _context.Employees.FirstOrDefault(e => e.Id == request.AssigneeUserId);
+        var assignee = _context.Employees
+            .Include(e => e.Role)
+            .FirstOrDefault(e => e.Id == request.AssigneeUserId);
         
-        if (assignee == null || assignee.Role != "Engineer")
+        if (assignee == null || assignee.Role == null || assignee.Role.Code != "Engineer")
         {
             throw new ArgumentException("Назначить на инцидент можно только сотрудника с ролью Engineer.");
         }
@@ -95,7 +107,12 @@ public class IncidentService : IIncidentService
 
     public IncidentResponse? ChangeStatus(int id, StatusRequest request, int userId, string? role)
     {
-        var incident = _context.Incidents.FirstOrDefault(i => i.Id == id);
+        var incident = _context.Incidents
+            .Include(i => i.Status)
+            .Include(i => i.Category)
+            .Include(i => i.Assignee)
+            .FirstOrDefault(i => i.Id == id);
+            
         if (incident == null) return null;
 
         if (role != "Dispatcher" && incident.AssigneeUserId != userId)
@@ -103,20 +120,23 @@ public class IncidentService : IIncidentService
             throw new UnauthorizedAccessException("Вы не можете менять чужой инцидент");
         }
 
-        var allowedStatuses = new[] { "New", "InProgress", "Closed", "Cancelled" };
-        if (!allowedStatuses.Contains(request.Status))
+        var targetStatus = _context.Statuses.FirstOrDefault(s => s.Code == request.Status);
+        if (targetStatus == null)
             throw new ArgumentException("Недопустимый статус.");
 
-        if (!AllowedTransitions.TryGetValue(incident.Status, out var allowedNextStatuses) || 
+        if (incident.Status == null)
+            throw new InvalidOperationException("У инцидента не задан статус");
+
+        if (!AllowedTransitions.TryGetValue(incident.Status.Code, out var allowedNextStatuses) || 
             !allowedNextStatuses.Contains(request.Status))
         {
-            throw new InvalidOperationException($"Переход {incident.Status} → {request.Status} запрещён");
+            throw new InvalidOperationException($"Переход {incident.Status.Code} → {request.Status} запрещён");
         }
 
         if (request.Status == "InProgress" && incident.AssigneeUserId == null)
             throw new InvalidOperationException("Нельзя перевести в работу без исполнителя.");
 
-        incident.Status = request.Status;
+        incident.StatusId = targetStatus.Id;
         _context.SaveChanges();
         return MapToResponse(incident);
     }
@@ -129,7 +149,7 @@ public class IncidentService : IIncidentService
             Number = i.Number,
             Title = i.Title,
             Description = i.Description,
-            Status = i.Status,
+            Status = i.Status != null ? i.Status.Code : "Unknown",
             CategoryId = i.CategoryId,
             AssigneeUserId = i.AssigneeUserId
         };

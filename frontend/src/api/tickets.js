@@ -35,3 +35,10 @@ export function getEmployees(token) {
     headers: { Authorization: `Bearer ${token}` }
   });
 }
+export function getStatuses() {
+  return fetchApi('/api/dictionaries/statuses');
+}
+
+export function getRoles() {
+  return fetchApi('/api/dictionaries/roles');
+}
