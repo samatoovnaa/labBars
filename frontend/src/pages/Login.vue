@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { fetchApi } from '../api/client.js' // Используем единый клиент
 
 const router = useRouter()
 const login = ref({ username: '', password: '' })
@@ -12,29 +13,26 @@ const submitLogin = async () => {
   isLoading.value = true
 
   try {
-    // Отправляем данные на реальный эндпоинт бэкенда
-    const res = await fetch('http://localhost:5000/api/auth/login', {
+    // Убираем хардкод, используем fetchApi
+    const data = await fetchApi('/api/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ 
         username: login.value.username, 
         password: login.value.password 
       })
     })
 
-    if (res.ok) {
-      // Если логин и пароль верные, бэкенд возвращает токен
-      const data = await res.json()
-      
-      localStorage.setItem('token', data.token)
-      
-      router.push('/')
-    } else {
-      errorMsg.value = 'Неверный логин или пароль'
-    }
+    // Сохраняем токен и идем на главную
+    localStorage.setItem('token', data.token)
+    router.push('/')
+    
   } catch (err) {
-    console.error(err)
-    errorMsg.value = 'Сервер не отвечает. Проверьте, запущен ли бэкенд.'
+    // Если ошибка 401 — неверный логин/пароль, иначе — сервер недоступен
+    if (err.status === 401) {
+      errorMsg.value = 'Неверный логин или пароль'
+    } else {
+      errorMsg.value = err.message || 'Ошибка сервера. Проверьте, запущен ли бэкенд.'
+    }
   } finally {
     isLoading.value = false
   }
@@ -46,7 +44,6 @@ const submitLogin = async () => {
     <h2>Вход в систему</h2>
     <p>Доступ только для сотрудников Департамента ИБ ПАО «СИБУР Холдинг».</p>
 
-    <!-- Блок для вывода ошибки (красным текстом) -->
     <p v-if="errorMsg" style="color: red; font-weight: bold;">
       {{ errorMsg }}
     </p>
@@ -83,16 +80,9 @@ const submitLogin = async () => {
 </template>
 
 <style scoped>
-  form p {
-    margin-bottom: 0.8rem;
-  }
-  label {
-    font-weight: 600;
-  }
-  input {
-    padding: 0.3rem;
-    min-width: 260px;
-  }
+  form p { margin-bottom: 0.8rem; }
+  label { font-weight: 600; }
+  input { padding: 0.3rem; min-width: 260px; }
   button {
     padding: 0.5rem 1rem;
     background: #007a3d;
@@ -100,8 +90,5 @@ const submitLogin = async () => {
     border: none;
     cursor: pointer;
   }
-  button:disabled {
-    background: #999;
-    cursor: not-allowed;
-  }
+  button:disabled { background: #999; cursor: not-allowed; }
 </style>

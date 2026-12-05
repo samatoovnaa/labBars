@@ -111,9 +111,22 @@ onMounted(() => loadIncidents())
       </select>
     </div>
 
-    <div v-if="isLoading" style="color: blue;">⏳ Загрузка данных...</div>
-    <div v-else-if="errorMsg" style="color: red; font-weight: bold;">❌ {{ errorMsg }}</div>
-    <div v-else-if="filteredItems.length === 0" style="color: gray;">Список пуст.</div>
+    <!-- 4 состояния UI -->
+    <div v-if="isLoading" style="color: blue; font-weight: bold; margin: 1rem 0;">
+      ⏳ Загрузка данных...
+    </div>
+    
+    <div v-else-if="errorMsg" style="color: red; font-weight: bold; margin: 1rem 0;">
+      ❌ {{ errorMsg }} 
+      <button @click="loadIncidents" style="margin-left: 10px; padding: 4px 8px; cursor: pointer;">
+        🔄 Повторить
+      </button>
+    </div>
+    
+    <div v-else-if="filteredItems.length === 0" style="color: gray; margin: 1rem 0;">
+      Список пуст. Создайте первый инцидент!
+    </div>
+    
     <IncidentTable 
       v-else
       :items="filteredItems" 
@@ -121,6 +134,7 @@ onMounted(() => loadIncidents())
       @changeStatus="handleStatusChange" 
     />
 
+    <!-- Модальное окно назначения -->
     <div v-if="showModal" class="modal-overlay">
       <div class="modal-content">
         <h3>Назначить исполнителя</h3>
