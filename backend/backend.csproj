@@ -4,6 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>1e9efa47-f4eb-4a31-bd23-4effbff5ce60</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
